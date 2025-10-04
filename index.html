@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Store Dashboard</title>
+    <style>
+        /* --- ग्लोबल स्टाइल्स --- */
+        :root {
+            --primary-color: #000000;
+            --secondary-color: #ffffff;
+            --accent-color: #333333;
+            --border-color: #e0e0e0;
+        }
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            background-color: #f4f4f4;
+            color: var(--primary-color);
+        }
+        .screen { display: none; }
+        .active { display: block; }
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: var(--secondary-color);
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1, h2, h3 { text-align: center; }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: var(--secondary-color);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: var(--accent-color); }
+        .btn-danger { background-color: #e74c3c; }
+        .btn-danger:hover { background-color: #c0392b; }
+        .btn-secondary { background-color: #7f8c8d; }
+        .btn-secondary:hover { background-color: #606c6d; }
+
+        /* --- एडमिन नेविगेशन --- */
+        .admin-nav {
+            display: flex;
+            justify-content: center;
+            background-color: var(--accent-color);
+            padding: 10px 0;
+            margin-bottom: 20px;
+        }
+        .admin-nav button {
+            background: none;
+            border: none;
+            color: var(--secondary-color);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .admin-nav button.active-nav {
+            border-bottom: 2px solid var(--secondary-color);
+        }
+        
+        /* --- डैशबोर्ड --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            text-align: center;
+        }
+        .stat-card {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        .stat-card h3 { margin: 0 0 10px 0; }
+        .stat-card p { font-size: 24px; font-weight: bold; margin: 0; }
+        .store-link-container {
+            margin-top: 30px;
+            text-align: center;
+            background-color: #eaf6ff;
+            padding: 20px;
+            border-radius: 5px;
+        }
+        #storeLink {
+            font-family: monospace;
+            background: #fff;
+            padding: 5px 10px;
+            border: 1px dashed #ccc;
+            user-select: all;
+            word-break: break-all;
+        }
+
+        /* --- प्रोडक्ट लिस्ट (एडमिन) --- */
+        .product-list-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .product-list-item img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-right: 15px;
+        }
+        .product-list-info { flex-grow: 1; }
+        .product-list-actions { display: flex; gap: 10px; }
+        .product-list-actions button { width: auto; padding: 8px 12px; }
+
+        /* --- स्टोरफ्रंट (ग्राहक की वेबसाइट) --- */
+        #storeFront { padding: 0; max-width: none; box-shadow: none; margin: 0; border-radius: 0; }
+        #announcementBar { text-align: center; padding: 10px; }
+        #storeHeader {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        #headerText { font-size: 24px; font-weight: bold; }
+        .header-icons { display: flex; align-items: center; gap: 20px; }
+        .header-icons .icon { font-size: 24px; cursor: pointer; }
+        #banner { width: 100%; max-height: 400px; object-fit: cover; }
+        #productGrid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 20px;
+        }
+        @media (min-width: 768px) { #productGrid { grid-template-columns: repeat(4, 1fr); } }
+        .product-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            text-align: center;
+            cursor: pointer;
+        }
+        .product-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        .product-card-info { padding: 15px; }
+        .product-card-info h4 { margin: 0 0 10px 0; }
+        .price { display: flex; justify-content: center; gap: 10px; align-items: center; }
+        .original-price { text-decoration: line-through; color: #888; }
+        .discount-price { font-weight: bold; font-size: 1.2em; }
+        #storeFooter {
+            background-color: var(--primary-color);
+            color: var(--secondary-color);
+            padding: 40px 20px;
+            text-align: center;
+        }
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        @media (min-width: 768px) { .footer-content { flex-direction: row; justify-content: space-around; text-align: left; } }
+        .footer-section h4 { margin-top: 0; }
+        .footer-section a { color: var(--secondary-color); text-decoration: none; display: block; margin-bottom: 5px; }
+        .footer-section p { margin: 0; }
+
+        /* --- प्रोडक्ट डिटेल पेज --- */
+        #productDetailView { padding: 20px; }
+        .product-detail-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        @media (min-width: 768px) { .product-detail-layout { flex-direction: row; } }
+        .product-detail-image { flex: 1; }
+        .product-detail-image img { width: 100%; border-radius: 8px; }
+        .product-detail-info { flex: 1; }
+        #productDetailButtons { display: flex; gap: 10px; margin-top: 20px; }
+
+        /* --- चेकआउट --- */
+        .scanner-container {
+            text-align: center;
+            padding: 20px;
+        }
+        .scanner-container img {
+            max-width: 300px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======== एडमिन पैनल्स (Admin Panels) ======== -->
+    <div id="adminPanel">
+        <!-- स्क्रीन 1: स्टोर का नाम डालें -->
+        <div id="entryScreen" class="screen active">
+            <div class="container">
+                <h1>Welcome!</h1>
+                <p>Please enter your store name to begin.</p>
+                <form id="storeNameForm">
+                    <input type="text" id="storeNameInput" placeholder="Enter Your Store Name" required>
+                    <button type="submit">Create Store</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- एडमिन का मुख्य इंटरफ़ेस -->
+        <div id="mainAdminInterface" class="screen">
+            <div class="admin-nav">
+                <button class="nav-btn active-nav" data-target="dashboardScreen">Dashboard</button>
+                <button class="nav-btn" data-target="addProductScreen">Add Product</button>
+                <button class="nav-btn" data-target="editProductScreen">Product List</button>
+                <button class="nav-btn" data-target="paymentGatewayScreen">Payment Gateway</button>
+                <button class="nav-btn" data-target="settingsScreen">Settings</button>
+            </div>
+
+            <!-- स्क्रीन 2: डैशबोर्ड -->
+            <div id="dashboardScreen" class="admin-screen active">
+                <div class="container">
+                    <h2 id="dashboardTitle"></h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3>Today's Sale</h3>
+                            <p id="todaySale">₹0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Yesterday's Sale</h3>
+                            <p id="yesterdaySale">₹0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Last 7 Days</h3>
+                            <p id="sevenDaySale">₹0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Last 30 Days</h3>
+                            <p id="thirtyDaySale">₹0</p>
+                        </div>
+                    </div>
+                    <div class="store-link-container">
+                        <h3>Your Public Store Link</h3>
+                        <p>Copy and share this link. (Note: Only works on this browser due to Local Storage limitations).</p>
+                        <p id="storeLink"></p>
+                        <button id="copyLinkBtn">Copy Link</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- स्क्रीन 3: प्रोडक्ट ऐड करें -->
+            <div id="addProductScreen" class="admin-screen" style="display:none;">
+                <div class="container">
+                    <h2>Add New Product</h2>
+                    <form id="addProductForm">
+                        <input type="text" id="productTitle" placeholder="Product Title" required>
+                        <label for="productImage">Product Image (URL or Base64)</label>
+                        <input type="text" id="productImage" placeholder="https://... or data:image/..." required>
+                        <input type="number" id="originalPrice" placeholder="Original Price (e.g., 1000)" required>
+                        <input type="number" id="discountPrice" placeholder="Discount Price (e.g., 799)" required>
+                        <textarea id="productDescription" placeholder="Product Description" rows="4" required></textarea>
+                        
+                        <h3>Payment Method</h3>
+                        <select id="paymentMethod">
+                            <option value="link">Online Payment (Link)</option>
+                            <option value="scanner">Scanner Payment (QR Code)</option>
+                        </select>
+                        
+                        <div id="paymentLinkInput">
+                            <input type="url" id="paymentUrl" placeholder="Enter Payment URL">
+                        </div>
+                        <div id="paymentScannerInput" style="display:none;">
+                            <label for="scannerImage">QR Code Image (URL or Base64)</label>
+                            <input type="text" id="scannerImage" placeholder="Enter QR Image URL or Base64">
+                        </div>
+                        
+                        <button type="submit">Save Product</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- स्क्रीन 4: प्रोडक्ट एडिट करें -->
+            <div id="editProductScreen" class="admin-screen" style="display:none;">
+                <div class="container">
+                    <h2>Edit Products</h2>
+                    <div id="productList"></div>
+                </div>
+            </div>
+
+            <!-- स्क्रीन 5: पेमेंट गेटवे -->
+            <div id="paymentGatewayScreen" class="admin-screen" style="display:none;">
+                <div class="container">
+                    <h2>Activate Payment Gateway</h2>
+                    <p><strong>Note:</strong> This is a simulation. For a real website, API keys must be kept on a secure server, not in browser code.</p>
+                    <form id="paymentGatewayForm">
+                        <input type="text" id="apiKey" placeholder="Enter API Key">
+                        <input type="text" id="apiSecret" placeholder="Enter API Secret Key">
+                        <button type="submit">Activate</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- स्क्रीन 6: सेटिंग्स -->
+            <div id="settingsScreen" class="admin-screen" style="display:none;">
+                <div class="container">
+                    <h2>Store Settings</h2>
+                    <form id="settingsForm">
+                        <!-- Announcement Bar -->
+                        <h3>Announcement Bar</h3>
+                        <input type="text" id="announcementText" placeholder="e.g., Free shipping on orders over 500!">
+                        <label for="announcementColor">Bar Color</label>
+                        <input type="color" id="announcementColor" value="#000000">
+                        <label for="announcementTextColor">Text Color</label>
+                        <input type="color" id="announcementTextColor" value="#ffffff">
+                        <select id="announcementAlign">
+                            <option value="left">Left</option>
+                            <option value="center" selected>Center</option>
+                            <option value="right">Right</option>
+                        </select>
+                        
+                        <!-- Header -->
+                        <h3>Header</h3>
+                        <input type="text" id="headerTextSetting" placeholder="Your Store Name">
+                        <label for="headerColor">Background Color</label>
+                        <input type="color" id="headerColor" value="#ffffff">
+                        <label for="headerTextColorSetting">Text Color</label>
+                        <input type="color" id="headerTextColorSetting" value="#000000">
+                        <select id="headerAlign">
+                            <option value="flex-start">Left</option>
+                            <option value="center" selected>Center</option>
+                            <option value="flex-end">Right</option>
+                        </select>
+
+                        <!-- Banner -->
+                        <h3>Banner Image</h3>
+                        <input type="text" id="bannerImage" placeholder="Banner Image URL or Base64">
+
+                        <!-- Footer -->
+                        <h3>Footer / Contact Information</h3>
+                        <input type="text" id="footerName" placeholder="Your Name / Business Name">
+                        <textarea id="footerInfo" placeholder="Contact information, address, etc." rows="3"></textarea>
+                        
+                        <h4>Policies</h4>
+                        <div id="policyContainer">
+                            <!-- Policies will be added here by JS -->
+                        </div>
+                        <button type="button" id="addPolicyBtn">Add Policy</button>
+
+                        <h4>Social Media Links</h4>
+                        <div id="socialContainer">
+                           <!-- Social media links will be added here by JS -->
+                        </div>
+                        <button type="button" id="addSocialBtn">Add Social Media</button>
+
+                        <br><br>
+                        <button type="submit">Save Settings</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======== ग्राहक की वेबसाइट (Customer-Facing Website) ======== -->
+    <div id="storeFront" class="screen">
+        <div id="announcementBar"></div>
+        <header id="storeHeader">
+            <div class="header-icons">
+                 <div class="icon" id="menuIcon">☰</div>
+            </div>
+            <div id="headerText"></div>
+            <div class="header-icons">
+                 <div class="icon" id="searchIcon">🔍</div>
+                 <div class="icon" id="cartIcon">👜</div>
+            </div>
+        </header>
+        <div id="mobileMenu" style="display:none; padding:10px; background: #f1f1f1;">
+            <a href="#" class="nav-home">Home</a><br>
+            <a href="#" class="nav-all-products">All Products</a>
+        </div>
+        
+        <img id="banner" src="" alt="Store Banner" style="display:none;">
+        
+        <main>
+            <div id="productGrid"></div>
+            <div id="productDetailView" style="display:none;"></div>
+            <div id="checkoutView" style="display:none;"></div>
+        </main>
+
+        <footer id="storeFooter">
+            <div class="footer-content">
+                <div class="footer-section" id="footerContactSection"></div>
+                <div class="footer-section" id="footerPolicySection"></div>
+                <div class="footer-section" id="footerSocialSection"></div>
+            </div>
+        </footer>
+    </div>
+
+<script>
+// The entire application logic is here
+document.addEventListener('DOMContentLoaded', () => {
+
+    // --- ग्लोबल वेरिएबल्स और स्टेट मैनेजमेंट ---
+    let DB_NAME;
+    let storeData = {
+        storeName: '',
+        products: [],
+        orders: [],
+        settings: {
+            announcement: { text: '', color: '#000000', textColor: '#ffffff', align: 'center' },
+            header: { text: '', color: '#ffffff', textColor: '#000000', align: 'center' },
+            banner: '',
+            footer: { name: '', info: '', policies: [], socials: [] },
+            paymentGateway: { apiKey: '', apiSecret: '' }
+        }
+    };
+
+    const screens = document.querySelectorAll('.screen');
+    const adminScreens = document.querySelectorAll('.admin-screen');
+    const navButtons = document.querySelectorAll('.nav-btn');
+
+    // --- इनिशियलाइज़ेशन (Initialization) ---
+    function init() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const storeNameParam = urlParams.get('store');
+
+        if (storeNameParam) {
+            // ग्राहक की वेबसाइट देखें
+            DB_NAME = `store_${storeNameParam}`;
+            const loadedData = JSON.parse(localStorage.getItem(DB_NAME));
+            if (loadedData) {
+                storeData = loadedData;
+                showScreen('storeFront');
+                renderStorefront();
+            } else {
+                alert('Store not found!');
+                window.location.search = '';
+            }
+        } else {
+            // एडमिन पैनल देखें
+            const savedStoreName = localStorage.getItem('currentStoreName');
+            if (savedStoreName) {
+                DB_NAME = `store_${savedStoreName}`;
+                loadData();
+                showScreen('mainAdminInterface');
+                showAdminScreen('dashboardScreen');
+                updateDashboard();
+            } else {
+                showScreen('entryScreen');
+            }
+        }
+        addEventListeners();
+    }
+
+    // --- डेटा को सेव और लोड करना ---
+    function saveData() {
+        localStorage.setItem(DB_NAME, JSON.stringify(storeData));
+        console.log('Data saved!');
+    }
+
+    function loadData() {
+        const data = localStorage.getItem(DB_NAME);
+        if (data) {
+            storeData = JSON.parse(data);
+            console.log('Data loaded!');
+        }
+    }
+
+    // --- स्क्रीन नेविगेशन ---
+    function showScreen(screenId) {
+        screens.forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function showAdminScreen(screenId) {
+        adminScreens.forEach(s => s.style.display = 'none');
+        document.getElementById(screenId).style.display = 'block';
+        navButtons.forEach(btn => {
+            btn.classList.toggle('active-nav', btn.dataset.target === screenId);
+        });
+        // स्क्रीन बदलने पर लिस्ट को रीफ्रेश करें
+        if(screenId === 'editProductScreen') renderProductList();
+        if(screenId === 'settingsScreen') loadSettingsToForm();
+    }
+
+    // --- इवेंट लिस्टर्स ---
+    function addEventListeners() {
+        // एडमिन इवेंट्स
+        document.getElementById('storeNameForm').addEventListener('submit', handleStoreNameSubmit);
+        navButtons.forEach(btn => btn.addEventListener('click', () => showAdminScreen(btn.dataset.target)));
+        document.getElementById('addProductForm').addEventListener('submit', handleAddProduct);
+        document.getElementById('paymentMethod').addEventListener('change', togglePaymentInputs);
+        document.getElementById('settingsForm').addEventListener('submit', handleSaveSettings);
+        document.getElementById('addPolicyBtn').addEventListener('click', addPolicyInput);
+        document.getElementById('addSocialBtn').addEventListener('click', addSocialInput);
+        document.getElementById('paymentGatewayForm').addEventListener('submit', handleSavePaymentGateway);
+        document.getElementById('copyLinkBtn').addEventListener('click', copyStoreLink);
+
+        // स्टोरफ्रंट इवेंट्स
+        document.getElementById('menuIcon').addEventListener('click', () => {
+            const menu = document.getElementById('mobileMenu');
+            menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+        });
+        document.querySelector('.nav-home').addEventListener('click', (e) => { e.preventDefault(); renderStorefront(); });
+        document.querySelector('.nav-all-products').addEventListener('click', (e) => { e.preventDefault(); renderStorefront(); });
+    }
+
+    // --- हैंडलर फंक्शन्स (Admin) ---
+    function handleStoreNameSubmit(e) {
+        e.preventDefault();
+        const storeName = document.getElementById('storeNameInput').value.trim().replace(/\s+/g, '-');
+        if (storeName) {
+            DB_NAME = `store_${storeName}`;
+            storeData.storeName = storeName;
+            localStorage.setItem('currentStoreName', storeName);
+            saveData();
+            showScreen('mainAdminInterface');
+            showAdminScreen('dashboardScreen');
+            updateDashboard();
+        }
+    }
+    
+    function updateDashboard() {
+        document.getElementById('dashboardTitle').textContent = `${storeData.storeName} Dashboard`;
+        const link = `${window.location.href.split('?')[0]}?store=${storeData.storeName}`;
+        document.getElementById('storeLink').textContent = link;
+        // Sales calculation logic would go here
+        // For now, it's static
+    }
+
+    function togglePaymentInputs() {
+        const method = document.getElementById('paymentMethod').value;
+        document.getElementById('paymentLinkInput').style.display = (method === 'link') ? 'block' : 'none';
+        document.getElementById('paymentScannerInput').style.display = (method === 'scanner') ? 'block' : 'none';
+    }
+
+    function handleAddProduct(e) {
+        e.preventDefault();
+        const product = {
+            id: Date.now(),
+            title: document.getElementById('productTitle').value,
+            image: document.getElementById('productImage').value,
+            originalPrice: parseFloat(document.getElementById('originalPrice').value),
+            discountPrice: parseFloat(document.getElementById('discountPrice').value),
+            description: document.getElementById('productDescription').value,
+            payment: {
+                method: document.getElementById('paymentMethod').value,
+                url: document.getElementById('paymentUrl').value,
+                scanner: document.getElementById('scannerImage').value
+            }
+        };
+        storeData.products.push(product);
+        saveData();
+        alert('Product saved successfully!');
+        e.target.reset();
+        showAdminScreen('editProductScreen');
+    }
+    
+    function renderProductList() {
+        const listContainer = document.getElementById('productList');
+        listContainer.innerHTML = '';
+        if (storeData.products.length === 0) {
+            listContainer.innerHTML = '<p>No products found. Add one!</p>';
+            return;
+        }
+        storeData.products.forEach(p => {
+            const item = document.createElement('div');
+            item.className = 'product-list-item';
+            item.innerHTML = `
+                <img src="${p.image}" alt="${p.title}">
+                <div class="product-list-info">
+                    <strong>${p.title}</strong><br>
+                    <span>Price: ₹${p.discountPrice}</span>
+                </div>
+                <div class="product-list-actions">
+                    <button class="btn-secondary" onclick="editProduct(${p.id})">Edit</button>
+                    <button class="btn-danger" onclick="deleteProduct(${p.id})">Delete</button>
+                </div>
+            `;
+            listContainer.appendChild(item);
+        });
+    }
+
+    window.deleteProduct = (id) => {
+        if (confirm('Are you sure you want to delete this product?')) {
+            storeData.products = storeData.products.filter(p => p.id !== id);
+            saveData();
+            renderProductList();
+        }
+    }
+
+    window.editProduct = (id) => {
+        // Note: For simplicity, edit just brings you to the add product screen
+        // A real app would populate the form with existing data
+        alert('Edit functionality is complex for this demo. Please delete and re-add the product.');
+        showAdminScreen('addProductScreen');
+    }
+
+    function handleSavePaymentGateway(e) {
+        e.preventDefault();
+        storeData.settings.paymentGateway.apiKey = document.getElementById('apiKey').value;
+        storeData.settings.paymentGateway.apiSecret = document.getElementById('apiSecret').value;
+        saveData();
+        alert('Payment Gateway settings saved! (Simulation)');
+    }
+
+    function handleSaveSettings(e) {
+        e.preventDefault();
+        // Announcement
+        storeData.settings.announcement = {
+            text: document.getElementById('announcementText').value,
+            color: document.getElementById('announcementColor').value,
+            textColor: document.getElementById('announcementTextColor').value,
+            align: document.getElementById('announcementAlign').value
+        };
+        // Header
+        storeData.settings.header = {
+            text: document.getElementById('headerTextSetting').value,
+            color: document.getElementById('headerColor').value,
+            textColor: document.getElementById('headerTextColorSetting').value,
+            align: document.getElementById('headerAlign').value,
+        };
+        // Banner
+        storeData.settings.banner = document.getElementById('bannerImage').value;
+        // Footer
+        storeData.settings.footer = {
+            name: document.getElementById('footerName').value,
+            info: document.getElementById('footerInfo').value,
+            policies: [],
+            socials: []
+        };
+        // Policies
+        document.querySelectorAll('.policy-item').forEach(item => {
+            const title = item.querySelector('input[placeholder="Policy Title"]').value;
+            const desc = item.querySelector('textarea').value;
+            if (title && desc) storeData.settings.footer.policies.push({ title, desc });
+        });
+        // Socials
+        document.querySelectorAll('.social-item').forEach(item => {
+            const name = item.querySelector('input[placeholder="Social Media Name"]').value;
+            const link = item.querySelector('input[placeholder="Link (e.g., https://...)"]').value;
+            if (name && link) storeData.settings.footer.socials.push({ name, link });
+        });
+
+        saveData();
+        alert('Settings saved successfully!');
+    }
+    
+    function loadSettingsToForm() {
+        const { announcement, header, banner, footer } = storeData.settings;
+        document.getElementById('announcementText').value = announcement.text;
+        document.getElementById('announcementColor').value = announcement.color;
+        document.getElementById('announcementTextColor').value = announcement.textColor;
+        document.getElementById('announcementAlign').value = announcement.align;
+
+        document.getElementById('headerTextSetting').value = header.text;
+        document.getElementById('headerColor').value = header.color;
+        document.getElementById('headerTextColorSetting').value = header.textColor;
+        document.getElementById('headerAlign').value = header.align;
+
+        document.getElementById('bannerImage').value = banner;
+        document.getElementById('footerName').value = footer.name;
+        document.getElementById('footerInfo').value = footer.info;
+        
+        const policyContainer = document.getElementById('policyContainer');
+        policyContainer.innerHTML = '';
+        footer.policies.forEach(p => addPolicyInput(p.title, p.desc));
+
+        const socialContainer = document.getElementById('socialContainer');
+        socialContainer.innerHTML = '';
+        footer.socials.forEach(s => addSocialInput(s.name, s.link));
+    }
+    
+    function addPolicyInput(title = '', desc = '') {
+        const div = document.createElement('div');
+        div.className = 'policy-item';
+        div.innerHTML = `
+            <input type="text" placeholder="Policy Title" value="${title}">
+            <textarea placeholder="Policy Description" rows="2">${desc}</textarea>
+        `;
+        document.getElementById('policyContainer').appendChild(div);
+    }
+    
+    function addSocialInput(name = '', link = '') {
+        const div = document.createElement('div');
+        div.className = 'social-item';
+        div.innerHTML = `
+            <input type="text" placeholder="Social Media Name" value="${name}">
+            <input type="url" placeholder="Link (e.g., https://...)" value="${link}">
+        `;
+        document.getElementById('socialContainer').appendChild(div);
+    }
+
+    function copyStoreLink() {
+        const link = document.getElementById('storeLink').textContent;
+        navigator.clipboard.writeText(link).then(() => {
+            alert('Link copied to clipboard!');
+        }, () => {
+            alert('Failed to copy link.');
+        });
+    }
+
+    // --- स्टोरफ्रंट रेंडरिंग फंक्शन्स ---
+    function renderStorefront() {
+        const { announcement, header, banner, footer } = storeData.settings;
+
+        // Hide other views
+        document.getElementById('productDetailView').style.display = 'none';
+        document.getElementById('checkoutView').style.display = 'none';
+        document.getElementById('productGrid').style.display = 'grid';
+
+        // Announcement Bar
+        const annBar = document.getElementById('announcementBar');
+        annBar.textContent = announcement.text;
+        annBar.style.backgroundColor = announcement.color;
+        annBar.style.color = announcement.textColor;
+        annBar.style.textAlign = announcement.align;
+
+        // Header
+        const storeHeader = document.getElementById('storeHeader');
+        const headerText = document.getElementById('headerText');
+        storeHeader.style.backgroundColor = header.color;
+        storeHeader.style.color = header.textColor;
+        storeHeader.style.justifyContent = header.align;
+        headerText.textContent = header.text || storeData.storeName;
+
+        // Banner
+        const bannerImg = document.getElementById('banner');
+        if (banner) {
+            bannerImg.src = banner;
+            bannerImg.style.display = 'block';
+        } else {
+            bannerImg.style.display = 'none';
+        }
+
+        // Product Grid
+        const productGrid = document.getElementById('productGrid');
+        productGrid.innerHTML = '';
+        storeData.products.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.onclick = () => showProductDetail(p.id);
+            card.innerHTML = `
+                <img src="${p.image}" alt="${p.title}">
+                <div class="product-card-info">
+                    <h4>${p.title}</h4>
+                    <div class="price">
+                        <span class="original-price">₹${p.originalPrice}</span>
+                        <span class="discount-price">₹${p.discountPrice}</span>
+                    </div>
+                </div>
+            `;
+            productGrid.appendChild(card);
+        });
+
+        // Footer
+        document.getElementById('footerContactSection').innerHTML = `
+            <h4>${footer.name}</h4>
+            <p>${footer.info.replace(/\n/g, '<br>')}</p>
+        `;
+        document.getElementById('footerPolicySection').innerHTML = `
+            <h4>Policies</h4>
+            ${footer.policies.map(p => `<p><strong>${p.title}</strong></p>`).join('')}
+        `;
+        document.getElementById('footerSocialSection').innerHTML = `
+            <h4>Follow Us</h4>
+            ${footer.socials.map(s => `<a href="${s.link}" target="_blank">${s.name}</a>`).join('')}
+        `;
+    }
+    
+    function showProductDetail(id) {
+        const product = storeData.products.find(p => p.id === id);
+        if (!product) return;
+
+        document.getElementById('productGrid').style.display = 'none';
+        const detailView = document.getElementById('productDetailView');
+        detailView.style.display = 'block';
+
+        detailView.innerHTML = `
+            <div class="product-detail-layout">
+                <div class="product-detail-image">
+                    <img src="${product.image}" alt="${product.title}">
+                </div>
+                <div class="product-detail-info">
+                    <h2>${product.title}</h2>
+                    <div class="price">
+                        <span class="original-price" style="font-size: 1em;">₹${product.originalPrice}</span>
+                        <span class="discount-price" style="font-size: 1.5em;">₹${product.discountPrice}</span>
+                    </div>
+                    <p>${product.description}</p>
+                    <div id="productDetailButtons">
+                        <button id="buyNowBtn">Buy Now</button>
+                        <button id="addToCartBtn" class="btn-secondary">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('buyNowBtn').onclick = () => startCheckout(product);
+        document.getElementById('addToCartBtn').onclick = () => alert('Add to cart functionality is a demo.');
+    }
+
+    function startCheckout(product) {
+        document.getElementById('productDetailView').style.display = 'none';
+        const checkoutView = document.getElementById('checkoutView');
+        checkoutView.style.display = 'block';
+        
+        checkoutView.innerHTML = `
+            <div class="container">
+                <h3>Shipping Information</h3>
+                <form id="addressForm">
+                    <input type="text" placeholder="Full Name" required>
+                    <input type="tel" placeholder="Mobile Number" required>
+                    <input type="text" placeholder="ZIP Code" required>
+                    <input type="text" placeholder="Address Line 1" required>
+                    <input type="text" placeholder="Address Line 2">
+                    <button type="submit">Continue to Payment</button>
+                </form>
+            </div>
+        `;
+
+        document.getElementById('addressForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            handlePayment(product);
+        });
+    }
+
+    function handlePayment(product) {
+        const checkoutView = document.getElementById('checkoutView');
+        if (product.payment.method === 'link') {
+            window.location.href = product.payment.url;
+        } else if (product.payment.method === 'scanner') {
+            checkoutView.innerHTML = `
+                <div class="container scanner-container">
+                    <h3>Scan to Pay</h3>
+                    <p>Take a screenshot and make the payment. Your order will not be placed automatically.</p>
+                    <img src="${product.payment.scanner}" alt="QR Code">
+                    <button id="continueAfterPaymentBtn" style="display:none;">Continue</button>
+                    <p id="countdownMessage" style="display:none;">Please wait...</p>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                document.getElementById('continueAfterPaymentBtn').style.display = 'block';
+            }, 5000); // 5 seconds for demo, instead of 25
+
+            document.getElementById('continueAfterPaymentBtn').onclick = () => showUtrInput(product);
+        }
+    }
+    
+    function showUtrInput(product) {
+        const checkoutView = document.getElementById('checkoutView');
+        checkoutView.innerHTML = `
+            <div class="container">
+                <h3>Confirm Your Order</h3>
+                <form id="utrForm">
+                    <label for="utrInput">Enter your 12-digit UTR number:</label>
+                    <input type="text" id="utrInput" minlength="12" maxlength="12" pattern="[0-9]{12}" required>
+                    <button type="submit">Confirm Order</button>
+                </form>
+            </div>
+        `;
+        document.getElementById('utrForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const utr = document.getElementById('utrInput').value;
+            // Record the order
+            storeData.orders.push({
+                productId: product.id,
+                price: product.discountPrice,
+                utr: utr,
+                date: new Date().toISOString()
+            });
+            saveData();
+            
+            checkoutView.innerHTML = `
+                <div class="container" style="text-align:center;">
+                    <h2>✅ Your order is successful!</h2>
+                    <p>Thank you for your purchase.</p>
+                </div>
+            `;
+        });
+    }
+
+
+    // --- ऐप शुरू करें ---
+    init();
+});
+</script>
+
+</body>
+</html>
